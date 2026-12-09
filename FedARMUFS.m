@@ -1,9 +1,9 @@
 function varargout = FedARMUFS(data_file)
-%FEDARMUFS Run one HandWritten example with five clients and FR=0.40.
-%   FedARMUFS prints ACC and NMI as percentages. [ACC,NMI] = FedARMUFS
-%   returns fractions in [0,1]. No figures, logs, or result files are written.
-%   Each client standardizes its features and uses AFRC. Labels are used
-%   only for offline evaluation.
+%FEDARMUFS Run the 30-trial HandWritten example with five clients and FR=0.40.
+%   FedARMUFS prints the 30-run mean ACC and NMI as percentages.
+%   [ACC,NMI] = FedARMUFS returns the means as fractions in [0,1].
+%   Each client partition is scored locally with AFRC. Labels are used only
+%   for offline evaluation. No figures, logs, or result files are written.
 
     nargoutchk(0,2);
     root = fileparts(mfilename('fullpath'));
@@ -31,19 +31,27 @@ function varargout = FedARMUFS(data_file)
         'feature_selection_ratio',0.40,'standardize_features',true, ...
         'clip_norm',1,'epsilon',1,'delta',1e-5,'dp_enabled',true);
 
-    rng(3043,'twister');
-    order = randperm(n);
+    num_runs = 30;
     edges = round(linspace(0,n,K+1));
-    clients = cell(K,1);
-    for k = 1:K
-        rows = order(edges(k)+1:edges(k+1));
-        clients{k} = cellfun(@(view)view(rows,:),X,'UniformOutput',false);
+    acc_runs = zeros(num_runs,1);
+    nmi_runs = zeros(num_runs,1);
+    for run_index = 1:num_runs
+        rng(3042+run_index,'twister');
+        order = randperm(n);
+        clients = cell(K,1);
+        for k = 1:K
+            rows = order(edges(k)+1:edges(k+1));
+            clients{k} = cellfun(@(view)view(rows,:),X,'UniformOutput',false);
+        end
+
+        result = fedarmufs_fit(clients,@afrc_local_scorer,options);
+        [acc_runs(run_index),nmi_runs(run_index)] = evaluate_selected_features( ...
+            X,result.selected_features,Y,20,options.standardize_features,true);
     end
 
-    result = fedarmufs_fit(clients,@afrc_local_scorer,options);
-    [ACC,NMI] = evaluate_selected_features( ...
-        X,result.selected_features,Y,20,options.standardize_features,true);
-    fprintf('ACC = %.2f%%\nNMI = %.2f%%\n',100*ACC,100*NMI);
+    ACC = mean(acc_runs);
+    NMI = mean(nmi_runs);
+    fprintf('ACC = %.4f%%\nNMI = %.4f%%\n',100*ACC,100*NMI);
     if nargout >= 1, varargout{1} = ACC; end
     if nargout >= 2, varargout{2} = NMI; end
 end

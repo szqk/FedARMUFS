@@ -77,11 +77,12 @@ data.
 
 ## Evaluation scope
 
-The example uses one fixed-seed IID partition of the HandWritten multi-view input
-across five clients and retains 40% of the features in each view. The program
-prints one ACC/NMI pair and creates no experiment result files. This single
-example illustrates the implementation; comparisons and repeated benchmark
-experiments require their own evaluation protocol.
+The example runs 30 independently seeded trials on the HandWritten multi-view
+input. Each trial creates an approximately equal IID partition across five
+clients and retains 40% of the features in each view. The program prints only
+the mean ACC and NMI and creates no experiment result files. This small example
+illustrates the implementation; broader comparisons require their own
+evaluation protocol.
 
 A custom scorer can be supplied through fedarmufs_fit, but the bundled
 afrc_local_scorer implements the local model used in the example. The score
