@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "Please cite the FedARMUFS manuscript and the AFRC method; cite datasets used in your experiments separately."
+type: software
+title: "FedARMUFS: Federated Multi-View Unsupervised Feature Selection"
+license: MIT
+authors:
+  - family-names: Cheng
+    given-names: Rong
+  - family-names: Sun
+    given-names: Zhiwei
+  - family-names: Qi
+    given-names: Kun
+  - family-names: Tang
+    given-names: Dongzhen
+  - family-names: Wang
+    given-names: Ping
+preferred-citation:
+  type: unpublished
+  title: "Anchor-Based Federated Multi-View Unsupervised Feature Selection with Differentially Private Score Aggregation"
+  authors:
+    - family-names: Cheng
+      given-names: Rong
+    - family-names: Sun
+      given-names: Zhiwei
+    - family-names: Qi
+      given-names: Kun
+    - family-names: Tang
+      given-names: Dongzhen
+    - family-names: Wang
+      given-names: Ping
+  year: 2026
+  notes: "Manuscript; update publication details after acceptance."

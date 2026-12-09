@@ -1,0 +1,23 @@
+# Only the HandWritten example input is retained.
+/data/*
+!/data/README.md
+/dataset/
+/outputs/
+/results/
+/logs/
+/external/
+/third_party/
+*.mat
+!/data/HandWritten.mat
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.asv
+*.m~
+*.fig
+*.log
+*.zip
+matlab_crash_dump.*
+.DS_Store
+Thumbs.db
