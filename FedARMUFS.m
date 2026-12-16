@@ -45,8 +45,9 @@ function varargout = FedARMUFS(data_file)
         end
 
         result = fedarmufs_fit(clients,@afrc_local_scorer,options);
+        rng(3042+run_index,'twister');
         [acc_runs(run_index),nmi_runs(run_index)] = evaluate_selected_features( ...
-            X,result.selected_features,Y,20,options.standardize_features,true);
+            X,result.selected_features,Y,1,options.standardize_features,true,200);
     end
 
     ACC = mean(acc_runs);

@@ -1,4 +1,4 @@
-function [acc,nmi,labels] = evaluate_selected_features(X,selected,Y,num_replicates,standardize_features,row_normalize)
+function [acc,nmi,labels] = evaluate_selected_features(X,selected,Y,num_replicates,standardize_features,row_normalize,max_kmeans_iter)
 %EVALUATE_SELECTED_FEATURES Offline clustering of selected original features.
 %   Y is used only here: it supplies the number of clusters and evaluation
 %   labels. This pooled evaluator is not part of the protected server API.
@@ -7,10 +7,13 @@ function [acc,nmi,labels] = evaluate_selected_features(X,selected,Y,num_replicat
 %   ROW_NORMALIZE optionally scales each concatenated sample to unit L2
 %   norm after feature selection. Zero rows remain zero.
     [X,dimensions,n] = validate_multiview(X);
-    if nargin < 4 || isempty(num_replicates), num_replicates = 20; end
+    if nargin < 4 || isempty(num_replicates), num_replicates = 1; end
     if nargin < 5 || isempty(standardize_features), standardize_features = false; end
     if nargin < 6 || isempty(row_normalize), row_normalize = false; end
+    if nargin < 7 || isempty(max_kmeans_iter), max_kmeans_iter = 1000; end
     validateattributes(num_replicates,{'numeric'}, ...
+        {'real','finite','scalar','integer','positive'});
+    validateattributes(max_kmeans_iter,{'numeric'}, ...
         {'real','finite','scalar','integer','positive'});
     if ~islogical(standardize_features) || ~isscalar(standardize_features)
         error('FedARMUFS:Options','standardize_features must be true or false.');
@@ -40,6 +43,6 @@ function [acc,nmi,labels] = evaluate_selected_features(X,selected,Y,num_replicat
         scale = sqrt(sum(data.^2,2)); scale(scale <= eps) = 1;
         data = bsxfun(@rdivide,data,scale);
     end
-    labels = reference_kmeans(data,numel(unique(Y)),num_replicates,1000);
+    labels = reference_kmeans(data,numel(unique(Y)),num_replicates,max_kmeans_iter);
     [acc,nmi] = clustering_metrics(Y,labels);
 end

@@ -19,7 +19,10 @@ FedARMUFS
 The program runs 30 independently seeded trials on the included HandWritten
 dataset and prints only the mean ACC and NMI as percentages. Each trial repeats
 the client partition, client-local AFRC fitting, score protection and
-aggregation, and clustering evaluation. No trial-level metrics are printed.
+aggregation, and clustering evaluation. Clustering uses the bundled
+`reference_kmeans` implementation with one K-means++ initialization per trial
+and a maximum of 200 iterations. No MATLAB built-in `kmeans` is called, and no
+trial-level metrics are printed.
 To return the metrics to workspace variables, use:
 
 ```matlab
@@ -32,54 +35,48 @@ The program does not write logs, figures, or experiment result files.
 
 The main program's private FedARMUFS result is the mean over 30 complete runs
 under the settings listed below. The separate Table 8 re-evaluation reports
-all four comparison settings and their run-to-run variability.
+the comparison settings and their run-to-run variability.
 
 | Metric | Mean |
 | --- | ---: |
-| ACC | 87.9250% |
-| NMI | 82.4286% |
+| ACC | 76.5617% |
+| NMI | 77.3726% |
 
 ### Table 8 re-evaluation
 
-`experiments/run_handwritten_table8.m` reruns the HandWritten comparison using
-the bundled dataset and the same local scorer, feature-retention ratio,
-preprocessing, K-means implementation, and 30 seeds as the main example. It
-evaluates private FedARMUFS, non-private FedARMUFS, random feature selection,
-and AllFea. The 30 runs use seeds 3043–3072. Each clustering evaluation uses
-`reference_kmeans` with 20 K-means++ starts and a maximum of 1000 iterations;
-the lowest-objective start supplies that run's ACC/NMI. Each method uses the
-same K-means random stream within a run. ACC and NMI are computed after
-feature-wise z-scoring followed by row-wise L2 normalization. The reported
-standard deviations are sample standard deviations across the 30 run-level
-scores. Settings are five balanced IID clients, FR=0.40 per view, C=1,
-epsilon=1, and delta=1e-5. SNR is computed as
-`||q_bar||_2^2 / (D * sigma_agg^2)` using the clean non-private aggregate
-score as the signal, with D=649 total original features.
+`experiments/run_handwritten_table8.m` evaluates private and non-private
+FedARMUFS, random feature selection, and AllFea on the bundled data. It uses
+30 seeds (3043–3072), five balanced IID clients, FR=0.40 per view, C=1,
+epsilon=1, delta=1e-5, and the project's `reference_kmeans` with one
+K-means++ initialization and a maximum of 200 iterations per evaluation. The
+same K-means seed is used across methods within each run. For the main
+comparison, all methods use feature-wise z-scoring followed by row-wise L2
+normalization. `AllFea-raw` is an additional diagnostic without this
+preprocessing and should not be compared directly with the main rows.
 
-| Selection | ACC (%) | NMI (%) | $\sigma_{\mathrm{agg}}$ | SNR |
-| --- | ---: | ---: | ---: | ---: |
-| Private | 87.9250 ± 5.0471 | 82.4286 ± 2.5745 | 1.9379 | $(3.7710\pm0.0711)\times10^{-4}$ |
-| Non-private | 71.2333 ± 4.3216 | 70.8211 ± 2.3121 | — | — |
-| Random | 89.7167 ± 3.7335 | 83.3990 ± 2.2155 | — | — |
-| AllFea | 89.6533 ± 4.4039 | 84.0464 ± 2.0639 | — | — |
+The table reports the project NMI (`MI/sqrt(H(Y)H(Z))`) and the PTFS NMI
+(`MI/max(H(Y),H(Z))`) so the normalization definition is explicit. Values are
+means ± sample standard deviations over 30 run-level scores.
 
-For comparison, the manuscript's Table 8 lists HandWritten AllFea as 67.12%
-ACC and 59.42% NMI, non-private ACC/NMI as 87.95%/82.46%, and private
-87.95 ± 2.74% ACC / 82.46 ± 2.59% NMI with SNR 1.85×10⁻⁴. This re-evaluation
-reproduces the private means after rounding, but not its reported ACC standard
-deviation or SNR. It does not reproduce the reported AllFea or non-private
-results. In this
-re-evaluation, AllFea is higher than private FedARMUFS, while random selection
-is also competitive. The discrepancy should be resolved in the manuscript
-and code before using this run as evidence that FedARMUFS outperforms AllFea
-or the non-private variant. The AllFea entries above are means and standard
-deviations across the same 30 controlled runs, included to expose their
-variability. This is a repository-level re-evaluation, not an exact replay of
-the original MATLAB experiment: it uses this project's `reference_kmeans` and
-its geometric-mean NMI implementation, `MI/sqrt(H(Y)H(Z))`. Therefore, these
-results establish that the current public code does not reproduce parts of
-the table; they do not by themselves identify which part of the original
-experimental pipeline caused the discrepancy.
+| Selection | ACC (%) | NMI, geometric (%) | NMI, PTFS (%) | $\sigma_{\mathrm{agg}}$ | SNR |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Private | 76.5617 ± 9.0697 | 77.3726 ± 3.9560 | 76.5759 ± 4.3159 | 1.9379 | $(3.7710\pm0.0711)\times10^{-4}$ |
+| Non-private | 70.0517 ± 6.1953 | 69.9351 ± 3.3637 | 69.1172 ± 3.4515 | — | — |
+| Random | 75.7517 ± 6.6252 | 77.3265 ± 3.0552 | 76.3459 ± 3.3644 | — | — |
+| AllFea, standardized + row L2 | 75.0417 ± 7.9914 | 77.2745 ± 3.8178 | 76.2812 ± 4.1676 | — | — |
+| AllFea, raw concatenation¹ | 51.1717 ± 5.1138 | 57.4388 ± 2.4366 | 56.2573 ± 2.6582 | — | — |
+
+¹ Diagnostic only. This row uses a different preprocessing pipeline.
+
+The two AllFea diagnostic rows reproduce the values shown in the supplied
+reference screenshot to rounding, using `reference_kmeans` with one
+initialization per run. The manuscript's Table 8 instead reports AllFea as
+67.12% ACC / 59.42% NMI, private as 87.95 ± 2.74% ACC / 82.46 ± 2.59% NMI,
+non-private as 87.95%/82.46%, and SNR as 1.85×10⁻⁴. The current single-start
+pipeline does not reproduce those Table 8 values. These results should be
+treated as a repository-level diagnostic, not as an exact replication of the
+original MATLAB experiment. The discrepancies need to be resolved before
+using Table 8 to support a superiority claim.
 
 To reproduce the comparison in MATLAB, run:
 
@@ -90,8 +87,9 @@ summary = run_handwritten_table8;
 
 The script writes only `results/HandWritten_Table8_summary.csv` and
 `results/HandWritten_Table8_runs.csv`. These contain summary statistics and
-the 30 run-level ACC/NMI values, plus the private setting's noise scale and
-SNR. They do not contain clustering labels or per-client scores.
+the 30 run-level ACC/NMI values under both NMI definitions, plus the private
+setting's noise scale and SNR. They do not contain clustering labels or
+per-client scores.
 
 ## Example settings
 
@@ -108,7 +106,7 @@ SNR. They do not contain clustering labels or per-client scores.
 | Spectral scoring parameter | zeta=0.9 |
 | Clipping bound / privacy epsilon / delta | 1 / 1 / 1e-5 |
 | Random seeds | 3043–3072, MATLAB twister; one seed per complete run |
-| K-means | K-means++ initialization, 20 replicates, 1000 iterations maximum |
+| K-means | `reference_kmeans`, one K-means++ initialization per run, 200 iterations maximum |
 
 At Stage 1, each client z-scores its features using only its own samples, then
 runs AFRC locally to learn feature relationships with cyclic block optimization

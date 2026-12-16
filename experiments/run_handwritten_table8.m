@@ -4,10 +4,10 @@ function summary = run_handwritten_table8(num_runs, output_dir)
 %   random-selection, and AllFea settings on the bundled UCI Multiple
 %   Features data. The experiment uses 30 independently seeded runs by
 %   default, FR=0.40 in each view, five balanced IID clients, the bundled
-%   local AFRC scorer, and reference_kmeans with 20 K-means++ starts per
-%   clustering evaluation. ACC/NMI are calculated after feature-wise
-%   z-scoring and row-wise L2 normalization. Each run contributes one
-%   clustering score, from the lowest-objective reference_kmeans replicate.
+%   local AFRC scorer, and one reference_kmeans K-means++ initialization per
+%   evaluation with a 200-iteration limit. ACC/NMI are calculated after
+%   feature-wise z-scoring and row-wise L2 normalization, except for the
+%   separately labelled raw-AllFea diagnostic row.
 %
 %   The script writes only the 30-run ACC/NMI/SNR records and their summary
 %   to OUTPUT_DIR. It uses no labels for feature scoring or selection.
@@ -45,10 +45,11 @@ function summary = run_handwritten_table8(num_runs, output_dir)
     nonprivate_options = options;
     nonprivate_options.dp_enabled = false;
     private_config = fedarmufs_config(dimensions,K,options);
-    num_kmeans_starts = 20;
-    max_kmeans_iter = 1000;
-    methods = {'Private','Non-private','Random','AllFea'};
-    values = nan(num_runs,numel(methods),2);
+    num_kmeans_starts = 1;
+    max_kmeans_iter = 200;
+    methods = {'Private','Non-private','Random', ...
+        'AllFea-normalized','AllFea-raw'};
+    values = nan(num_runs,numel(methods),3);
     snr = nan(num_runs,1);
     seeds = (3042 + (1:num_runs))';
 
@@ -69,7 +70,6 @@ function summary = run_handwritten_table8(num_runs, output_dir)
         fit_rng_state = rng;
         rng(fit_rng_state);
         private_result = fedarmufs_fit(clients,@afrc_local_scorer,options);
-        kmeans_rng_state = rng;
         rng(fit_rng_state);
         nonprivate_result = fedarmufs_fit(clients,@afrc_local_scorer,nonprivate_options);
 
@@ -90,14 +90,22 @@ function summary = run_handwritten_table8(num_runs, output_dir)
             'UniformOutput',false);
 
         selected = {private_result.selected_features, ...
-            nonprivate_result.selected_features, random_features, all_features};
+            nonprivate_result.selected_features, random_features, ...
+            all_features,all_features};
         for method_index = 1:numel(methods)
-            % Common K-means++ random stream across the four methods for
-            % paired initialization control within each experimental run.
-            rng(kmeans_rng_state);
-            [acc,nmi] = evaluate_selected_features(X,selected{method_index},Y, ...
-                num_kmeans_starts,true,true);
-            values(run_index,method_index,:) = [100*acc,100*nmi];
+            % A single common K-means++ initialization seed is used for all
+            % methods in each run, as in the accompanying AllFea diagnostic.
+            rng(run_seed,'twister');
+            standardize = method_index ~= 5;
+            row_normalize = method_index ~= 5;
+            [acc,~,cluster_labels] = evaluate_selected_features( ...
+                X,selected{method_index},Y,num_kmeans_starts, ...
+                standardize,row_normalize,max_kmeans_iter);
+            [~,nmi_geometric,contingency] = ...
+                clustering_metrics(Y,cluster_labels);
+            nmi_ptfs = ptfs_nmi(contingency);
+            values(run_index,method_index,:) = ...
+                [100*acc,100*nmi_geometric,100*nmi_ptfs];
         end
         fprintf('Completed HandWritten run %d/%d (seed %d).\n', ...
             run_index,num_runs,run_seed);
@@ -110,12 +118,13 @@ function summary = run_handwritten_table8(num_runs, output_dir)
         deviations = nan(size(means));
     end
     summary = table(methods(:),means(:,1),deviations(:,1), ...
-        means(:,2),deviations(:,2), ...
+        means(:,2),deviations(:,2),means(:,3),deviations(:,3), ...
         'VariableNames',{'Method','ACC_mean_percent','ACC_std_percent', ...
-        'NMI_mean_percent','NMI_std_percent'});
-    summary.Sigma_agg = [private_config.aggregate_noise_std;NaN;NaN;NaN];
-    summary.SNR_mean = [mean(snr);NaN;NaN;NaN];
-    summary.SNR_std = [std(snr,0);NaN;NaN;NaN];
+        'NMI_geometric_mean_percent','NMI_geometric_std_percent', ...
+        'NMI_PTFS_mean_percent','NMI_PTFS_std_percent'});
+    summary.Sigma_agg = [private_config.aggregate_noise_std;NaN;NaN;NaN;NaN];
+    summary.SNR_mean = [mean(snr);NaN;NaN;NaN;NaN];
+    summary.SNR_std = [std(snr,0);NaN;NaN;NaN;NaN];
 
     run_id = repelem((1:num_runs)',numel(methods));
     seed = repelem(seeds,numel(methods));
@@ -123,14 +132,16 @@ function summary = run_handwritten_table8(num_runs, output_dir)
     seed = seed(:);
     method = repmat(methods(:),num_runs,1);
     run_acc = reshape(permute(values(:,:,1),[2 1]),[],1);
-    run_nmi = reshape(permute(values(:,:,2),[2 1]),[],1);
+    run_nmi_geometric = reshape(permute(values(:,:,2),[2 1]),[],1);
+    run_nmi_ptfs = reshape(permute(values(:,:,3),[2 1]),[],1);
     run_snr = nan(num_runs,numel(methods));
     run_snr(:,1) = snr;
     run_snr = reshape(run_snr.',[],1);
     run_sigma = repmat(summary.Sigma_agg,num_runs,1);
-    run_records = table(run_id,seed,method,run_acc,run_nmi,run_sigma,run_snr, ...
-        'VariableNames',{'Run','Seed','Method','ACC_percent','NMI_percent', ...
-        'Sigma_agg','SNR'});
+    run_records = table(run_id,seed,method,run_acc,run_nmi_geometric, ...
+        run_nmi_ptfs,run_sigma,run_snr, ...
+        'VariableNames',{'Run','Seed','Method','ACC_percent', ...
+        'NMI_geometric_percent','NMI_PTFS_percent','Sigma_agg','SNR'});
     writetable(run_records,fullfile(output_dir,'HandWritten_Table8_runs.csv'));
     writetable(summary,fullfile(output_dir,'HandWritten_Table8_summary.csv'));
 
@@ -138,4 +149,27 @@ function summary = run_handwritten_table8(num_runs, output_dir)
     fprintf('sigma_agg = %.4f; SNR = %.6g +/- %.6g\n', ...
         private_config.aggregate_noise_std,mean(snr),std(snr,0));
     disp(summary);
+end
+
+function value = ptfs_nmi(contingency)
+%PTFS_NMI Normalized mutual information with max-entropy normalization.
+    total = sum(contingency(:));
+    joint = contingency/total;
+    true_probability = sum(joint,2);
+    cluster_probability = sum(joint,1)';
+    [true_index,cluster_index] = find(joint > 0);
+    nonzero_joint = joint(joint > 0);
+    expected = true_probability(true_index).*cluster_probability(cluster_index);
+    mutual_information = sum(nonzero_joint.*log(nonzero_joint./expected));
+    true_entropy = -sum(true_probability(true_probability > 0).* ...
+        log(true_probability(true_probability > 0)));
+    cluster_entropy = -sum(cluster_probability(cluster_probability > 0).* ...
+        log(cluster_probability(cluster_probability > 0)));
+    denominator = max(true_entropy,cluster_entropy);
+    if denominator <= eps
+        value = double(true_entropy <= eps && cluster_entropy <= eps);
+    else
+        value = mutual_information/denominator;
+    end
+    value = min(max(value,0),1);
 end
