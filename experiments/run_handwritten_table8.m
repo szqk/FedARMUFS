@@ -47,9 +47,8 @@ function summary = run_handwritten_table8(num_runs, output_dir)
     private_config = fedarmufs_config(dimensions,K,options);
     num_kmeans_starts = 1;
     max_kmeans_iter = 200;
-    methods = {'Private','Non-private','Random', ...
-        'AllFea-normalized','AllFea-raw'};
-    values = nan(num_runs,numel(methods),3);
+    methods = {'Private','Non-private','Random','AllFea'};
+    values = nan(num_runs,numel(methods),2);
     snr = nan(num_runs,1);
     seeds = (3042 + (1:num_runs))';
 
@@ -90,33 +89,30 @@ function summary = run_handwritten_table8(num_runs, output_dir)
             'UniformOutput',false);
 
         selected = {private_result.selected_features, ...
-            nonprivate_result.selected_features, random_features, ...
-            all_features,all_features};
+            nonprivate_result.selected_features, random_features,all_features};
         for method_index = 1:numel(methods)
-            % A single common K-means++ initialization seed is used for all
-            % methods in each run, as in the accompanying AllFea diagnostic.
+            % Use the same K-means++ seed for every method within this run.
             rng(run_seed,'twister');
-            standardize = method_index ~= 5;
-            row_normalize = method_index ~= 5;
+            standardize = method_index ~= 4;
+            row_normalize = method_index ~= 4;
             [acc,~,cluster_labels] = evaluate_selected_features( ...
                 X,selected{method_index},Y,num_kmeans_starts, ...
                 standardize,row_normalize,max_kmeans_iter);
-            [~,nmi_geometric,contingency] = ...
+            [~,nmi_geometric] = ...
                 clustering_metrics(Y,cluster_labels);
-            nmi_ptfs = ptfs_nmi(contingency);
             values(run_index,method_index,:) = ...
-                [100*acc,100*nmi_geometric,100*nmi_ptfs];
+                [100*acc,100*nmi_geometric];
         end
         fprintf('Completed HandWritten run %d/%d (seed %d).\n', ...
             run_index,num_runs,run_seed);
     end
 
     means = squeeze(mean(values,1));
-    summary = table(methods(:),means(:,1),means(:,2),means(:,3), ...
+    summary = table(methods(:),means(:,1),means(:,2), ...
         'VariableNames',{'Method','ACC_mean_percent', ...
-        'NMI_geometric_mean_percent','NMI_PTFS_mean_percent'});
-    summary.Sigma_agg = [private_config.aggregate_noise_std;NaN;NaN;NaN;NaN];
-    summary.SNR_mean = [mean(snr);NaN;NaN;NaN;NaN];
+        'NMI_geometric_mean_percent'});
+    summary.Sigma_agg = [private_config.aggregate_noise_std;NaN;NaN;NaN];
+    summary.SNR_mean = [mean(snr);NaN;NaN;NaN];
 
     run_id = repelem((1:num_runs)',numel(methods));
     seed = repelem(seeds,numel(methods));
@@ -125,15 +121,14 @@ function summary = run_handwritten_table8(num_runs, output_dir)
     method = repmat(methods(:),num_runs,1);
     run_acc = reshape(permute(values(:,:,1),[2 1]),[],1);
     run_nmi_geometric = reshape(permute(values(:,:,2),[2 1]),[],1);
-    run_nmi_ptfs = reshape(permute(values(:,:,3),[2 1]),[],1);
     run_snr = nan(num_runs,numel(methods));
     run_snr(:,1) = snr;
     run_snr = reshape(run_snr.',[],1);
     run_sigma = repmat(summary.Sigma_agg,num_runs,1);
     run_records = table(run_id,seed,method,run_acc,run_nmi_geometric, ...
-        run_nmi_ptfs,run_sigma,run_snr, ...
+        run_sigma,run_snr, ...
         'VariableNames',{'Run','Seed','Method','ACC_percent', ...
-        'NMI_geometric_percent','NMI_PTFS_percent','Sigma_agg','SNR'});
+        'NMI_geometric_percent','Sigma_agg','SNR'});
     writetable(run_records,fullfile(output_dir,'HandWritten_Table8_runs.csv'));
     writetable(summary,fullfile(output_dir,'HandWritten_Table8_summary.csv'));
 
@@ -141,27 +136,4 @@ function summary = run_handwritten_table8(num_runs, output_dir)
     fprintf('sigma_agg = %.4f, mean SNR = %.6g\n', ...
         private_config.aggregate_noise_std,mean(snr));
     disp(summary);
-end
-
-function value = ptfs_nmi(contingency)
-%PTFS_NMI Normalized mutual information with max-entropy normalization.
-    total = sum(contingency(:));
-    joint = contingency/total;
-    true_probability = sum(joint,2);
-    cluster_probability = sum(joint,1)';
-    [true_index,cluster_index] = find(joint > 0);
-    nonzero_joint = joint(joint > 0);
-    expected = true_probability(true_index).*cluster_probability(cluster_index);
-    mutual_information = sum(nonzero_joint.*log(nonzero_joint./expected));
-    true_entropy = -sum(true_probability(true_probability > 0).* ...
-        log(true_probability(true_probability > 0)));
-    cluster_entropy = -sum(cluster_probability(cluster_probability > 0).* ...
-        log(cluster_probability(cluster_probability > 0)));
-    denominator = max(true_entropy,cluster_entropy);
-    if denominator <= eps
-        value = double(true_entropy <= eps && cluster_entropy <= eps);
-    else
-        value = mutual_information/denominator;
-    end
-    value = min(max(value,0),1);
 end
