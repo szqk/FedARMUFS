@@ -112,19 +112,11 @@ function summary = run_handwritten_table8(num_runs, output_dir)
     end
 
     means = squeeze(mean(values,1));
-    if num_runs > 1
-        deviations = squeeze(std(values,0,1));
-    else
-        deviations = nan(size(means));
-    end
-    summary = table(methods(:),means(:,1),deviations(:,1), ...
-        means(:,2),deviations(:,2),means(:,3),deviations(:,3), ...
-        'VariableNames',{'Method','ACC_mean_percent','ACC_std_percent', ...
-        'NMI_geometric_mean_percent','NMI_geometric_std_percent', ...
-        'NMI_PTFS_mean_percent','NMI_PTFS_std_percent'});
+    summary = table(methods(:),means(:,1),means(:,2),means(:,3), ...
+        'VariableNames',{'Method','ACC_mean_percent', ...
+        'NMI_geometric_mean_percent','NMI_PTFS_mean_percent'});
     summary.Sigma_agg = [private_config.aggregate_noise_std;NaN;NaN;NaN;NaN];
     summary.SNR_mean = [mean(snr);NaN;NaN;NaN;NaN];
-    summary.SNR_std = [std(snr,0);NaN;NaN;NaN;NaN];
 
     run_id = repelem((1:num_runs)',numel(methods));
     seed = repelem(seeds,numel(methods));
@@ -146,8 +138,8 @@ function summary = run_handwritten_table8(num_runs, output_dir)
     writetable(summary,fullfile(output_dir,'HandWritten_Table8_summary.csv'));
 
     fprintf('\nHandWritten Table 8 re-evaluation (%d runs)\n',num_runs);
-    fprintf('sigma_agg = %.4f; SNR = %.6g +/- %.6g\n', ...
-        private_config.aggregate_noise_std,mean(snr),std(snr,0));
+    fprintf('sigma_agg = %.4f, mean SNR = %.6g\n', ...
+        private_config.aggregate_noise_std,mean(snr));
     disp(summary);
 end
 
