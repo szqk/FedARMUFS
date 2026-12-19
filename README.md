@@ -103,4 +103,4 @@ summary = run_handwritten_fr_sweep;
 
 ## Data and license
 
-The example data are the six views of [UCI Multiple Features](https://archive.ics.uci.edu/dataset/72/multiple+features), also known as HandWritten or Mfeat. The dataset is licensed separately from the software. The MATLAB code is distributed under the MIT License. See `NOTICE.md` for AFRC attribution.
+The bundled HandWritten example comes from the publicly available [Multiple Features dataset in the UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/72/multiple+features). It contains 2,000 handwritten-digit samples and six aligned feature sets for the same samples: mfeat-pix (240 dimensions), mfeat-fou (76), mfeat-fac (216), mfeat-zer (47), mfeat-kar (64), and mfeat-mor (6). These six feature sets are the six views used in this example, not six separate datasets. The UCI entry covers this Multiple Features dataset; other benchmark datasets should be cited and obtained from their own source pages. The dataset is licensed separately from the software. The MATLAB code is distributed under the MIT License. See `NOTICE.md` for AFRC attribution.
