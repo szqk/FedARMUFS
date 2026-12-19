@@ -51,6 +51,31 @@ addpath('experiments');
 summary = run_handwritten_table8;
 ```
 
+## Feature-retention sweep
+
+`experiments/run_handwritten_fr_sweep.m` evaluates the private FedARMUFS setting on HandWritten for FR values from 0.1 to 0.9. It uses 30 independently seeded runs, five balanced IID clients, the local AFRC scorer, and the bundled `reference_kmeans` evaluator with one K-means++ initialization and at most 200 iterations. Feature-wise z-scoring and row-wise L2 normalization are applied for clustering evaluation. The script calculates and saves arithmetic means only. It does not calculate standard deviations or save per-run metric records.
+
+| FR | ACC mean (%) | NMI mean (%) |
+| ---: | ---: | ---: |
+| 0.1 | 73.0400 | 72.4248 |
+| 0.2 | 76.8633 | 76.9215 |
+| 0.3 | 76.1017 | 76.6247 |
+| 0.4 | 76.5617 | 77.3726 |
+| 0.5 | 75.5283 | 76.7188 |
+| 0.6 | 76.0167 | 77.1568 |
+| 0.7 | 76.2933 | 77.4078 |
+| 0.8 | 75.3433 | 77.1230 |
+| 0.9 | 74.0483 | 76.4630 |
+
+The mean model-fitting time at FR=0.4 was 0.3719 seconds per run. The mean end-to-end trial time, including client partitioning and K-means evaluation, was 0.4281 seconds. Timing was measured with MATLAB R2025b on an Intel Core i9-14900KF. MATLAB startup and dataset loading are excluded. The means for all FR values and both timing measures are stored in `results/HandWritten_FR_sweep_mean.csv`.
+
+To reproduce the sweep, run:
+
+```matlab
+addpath('experiments');
+summary = run_handwritten_fr_sweep;
+```
+
 ## Example settings
 
 | Setting | Value |
@@ -71,6 +96,7 @@ summary = run_handwritten_table8;
 
 - `FedARMUFS.m` is the single runnable example.
 - `experiments/run_handwritten_table8.m` runs the supplementary comparison.
+- `experiments/run_handwritten_fr_sweep.m` evaluates mean ACC, NMI, and runtime over FR values from 0.1 to 0.9.
 - `src/` contains local learning, score protection, aggregation, and evaluation code.
 - `data/HandWritten.mat` contains aligned views `X` and labels `Y`.
 - `FEDERATED_PRIVACY.md` describes the privacy assumptions and simulation boundary.
