@@ -101,6 +101,17 @@ summary = run_handwritten_fr_sweep;
 - `data/HandWritten.mat` contains aligned views `X` and labels `Y`.
 - `FEDERATED_PRIVACY.md` describes the privacy assumptions and simulation boundary.
 
-## Data and license
+## Original dataset source links
 
-The bundled HandWritten example comes from the publicly available [Multiple Features dataset in the UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/72/multiple+features). It contains 2,000 handwritten-digit samples and six aligned feature sets for the same samples: mfeat-pix (240 dimensions), mfeat-fou (76), mfeat-fac (216), mfeat-zer (47), mfeat-kar (64), and mfeat-mor (6). These six feature sets are the six views used in this example, not six separate datasets. Among the configurations listed in the manuscript, HandWritten is the full six-view UCI Multiple Features dataset. Digit4k has the same 2,000-sample, 10-class metadata and dimensions 240, 64, 216, and 47, matching the UCI views mfeat-pix, mfeat-kar, mfeat-fac, and mfeat-zer. It can be treated as a four-view subset of this UCI entry only when the actual feature values, labels, and sample order come from those same files; the UCI entry does not call it Digit4k. COIL20, BBCSport, Yale, ORL_mtv, WebKB, and Caltech101 are not part of this UCI entry and must use their respective dataset sources. This repository currently bundles only HandWritten.mat. The dataset is licensed separately from the software. The MATLAB code is distributed under the MIT License. See `NOTICE.md` for AFRC attribution.
+The original source archives are hosted by their respective providers and are not added to this repository. Download them directly from these sources:
+
+- **COIL20:** [official unprocessed archive](https://www.cs.columbia.edu/CAVE/databases/SLAM_coil-20_coil-100/coil-20/coil-20-unproc.zip). The official unprocessed archive contains five objects, so it does not provide the full 20-class configuration in Table 2.
+- **BBCSport:** [raw text archive](https://derekgreene.com/datasets/bbcsport-fulltext.zip). BBC article content remains copyrighted by the BBC and the provider states research/non-commercial terms.
+- **Yale:** [original 165-image Yale Face Database archive](https://vision.ucsd.edu/datasets/yale_face_dataset_original/yalefaces.zip); [UCSD dataset page](https://vision.ucsd.edu/datasets/yale-face-database).
+- **ORL_mtv:** [original AT&T/ORL image archive](http://www.cl.cam.ac.uk/Research/DTG/attarchive:pub/data/att_faces.zip) ([official dataset page](https://www.cl.cam.ac.uk/research/dtg/attarchive/facedatabase.html)).
+- **WebKB:** [original CMU WebKB page archive](http://www.cs.cmu.edu/afs/cs.cmu.edu/project/theo-20/www/data/webkb-data.gtar.gz). This source is the historical CMU collection and may not match the 2,100-sample, 21-class configuration in Table 2.
+- **Caltech101:** [original Caltech101 image archive](https://data.caltech.edu/records/mzrjq-6wc02/files/caltech-101.zip?download=1).
+
+The multi-view feature matrices in Table 2 are derived representations and are not included here. Their exact sample subsets, feature extraction, and view construction must be matched separately. The repository currently includes only the HandWritten example data in `data/HandWritten.mat`.
+
+HandWritten/Mfeat is available from the [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/72/multiple+features) as six extracted feature sets. UCI states that the original image dataset is lost, so this is not a link to unprocessed source images. The dataset is licensed separately from the software. The MATLAB code is distributed under the MIT License. See `NOTICE.md` for AFRC attribution.
